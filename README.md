@@ -25,4 +25,4 @@ docker run --rm --env-file .env cobalt-lantern
 
 The [GitHub Actions workflow](.github/workflows/sync.yml) builds this Docker image and runs it daily at 02:17 UTC, or on demand. Add the repository secret `OPENAI_API_KEY` before running it. Each run prints `added`, `updated`, `skipped`, `files_indexed`, and `chunks_indexed`; its `sync-log-*` artifact retains the run log. GitHub disables scheduled workflows in public repositories after 60 days without activity.
 
-The initial local sync indexed 31 articles as 34 files/chunks; a second run skipped all 31 unchanged articles. The YouTube question returned the matching Help Center article URL using `gpt-6-luna` and File Search.
+The initial local sync indexed 31 articles as 34 files/chunks; a second run skipped all 31 unchanged articles. The [Playground screenshot](evidence/playground-youtube.jpg) shows the YouTube answer and source using `gpt-6-luna` and File Search. The [first successful cloud run](https://github.com/duongkhatoan/cobalt-lantern/actions/runs/47836643609) includes a `sync-log-*` artifact; its [log copy](evidence/cloud-sync.log) shows all 31 articles skipped on the next run.
