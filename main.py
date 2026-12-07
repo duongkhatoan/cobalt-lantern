@@ -2,15 +2,17 @@
 
 import argparse
 import hashlib
+import html
 import io
 import os
 import re
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
-from markdownify import markdownify
+from markdownify import MarkdownConverter
 from openai import OpenAI
 import tiktoken
 
@@ -62,6 +64,15 @@ def load_articles(session, existing_ids=()):
     return articles
 
 
+class ArticleMarkdownConverter(MarkdownConverter):
+    def convert_a(self, el, text, parent_tags):
+        link = super().convert_a(el, text, parent_tags)
+        name = el.get("name")
+        if name in self.options["named_targets"]:
+            return f'<a id="{html.escape(name)}"></a>{link}'
+        return link
+
+
 def to_markdown(article):
     soup = BeautifulSoup(article["body"], "html.parser")
     for tag in soup.select("nav, aside, script, style, form, button, [role=navigation]"):
@@ -75,6 +86,8 @@ def to_markdown(article):
             heading_names[re.sub(r"\W", "", slug)] = slug
         if heading.get("id"):
             heading_ids[heading["id"]] = slug
+    named_targets = set()
+    names = {tag["name"] for tag in soup.select("a[name]")}
     for link in soup.find_all("a", href=True):
         if link["href"].startswith("#"):
             anchor = link["href"][1:]
@@ -86,7 +99,13 @@ def to_markdown(article):
             )
             if target:
                 link["href"] = f"#{target}"
-    body = markdownify(str(soup), heading_style="ATX", bullets="-").strip()
+            else:
+                name = unquote(anchor) if unquote(anchor) in names else anchor
+                if name in names:
+                    named_targets.add(name)
+                    link["href"] = "#" + quote(name, safe="")
+    converter = ArticleMarkdownConverter(heading_style="ATX", bullets="-", named_targets=named_targets)
+    body = converter.convert_soup(soup).strip()
     body = re.sub(r"\n{3,}", "\n\n", body)
     return f'# {article["title"]}\n\nArticle URL: {article["html_url"]}\n\n{body}\n'
 

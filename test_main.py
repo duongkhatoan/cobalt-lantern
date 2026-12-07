@@ -51,6 +51,20 @@ class MainTests(unittest.TestCase):
         self.assertIn('```\nprint("hello")\n```', result)
         self.assertNotIn("Navigation", result)
 
+    def test_markdown_preserves_named_targets_without_matching_headings(self):
+        article = {
+            "title": "Setup",
+            "html_url": "https://support.optisigns.com/example",
+            "body": '<a href="#Step1">Start here</a><a href="#Use%20Cases">Examples</a>'
+            '<p><a name="Step1"></a>Connect your screen.</p>'
+            '<p><a name="Use%20Cases"></a>Examples follow.</p>',
+        }
+        result = to_markdown(article)
+        self.assertIn("[Start here](#Step1)", result)
+        self.assertIn('<a id="Step1"></a>Connect your screen.', result)
+        self.assertIn("[Examples](#Use%2520Cases)", result)
+        self.assertIn('<a id="Use%20Cases"></a>Examples follow.', result)
+
     def test_sync_skips_same_hash_and_replaces_changed_article(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "2.md"
