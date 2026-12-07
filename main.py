@@ -155,7 +155,7 @@ def sync_files(client, store_id, files, existing):
             and item.status == "completed"
         ]
         indexed_parts = {(item.attributes or {}).get("chunk_index") for item in matching}
-        if indexed_parts == set(range(1, len(chunks) + 1)):
+        if len(matching) == len(old_files) == len(chunks) and indexed_parts == set(range(1, len(chunks) + 1)):
             skipped += 1
             continue
 

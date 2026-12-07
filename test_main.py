@@ -81,6 +81,26 @@ class MainTests(unittest.TestCase):
             self.assertEqual(files_api.deleted, ["old-file"])
             self.assertIn("added=0 updated=1 skipped=1", output.getvalue())
 
+    def test_sync_replaces_stale_files_after_interrupted_update(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "2.md"
+            path.write_text("# Changed\n\nArticle URL: https://example.com\n\nNew text.\n")
+            vector_files = FakeVectorFiles()
+            files_api = FakeFiles()
+            client = SimpleNamespace(
+                files=files_api,
+                vector_stores=SimpleNamespace(files=vector_files),
+            )
+            existing = {"2": [
+                SimpleNamespace(id="previous-new", attributes={"sha256": "new", "chunk_index": 1}, status="completed"),
+                SimpleNamespace(id="old-file", attributes={"sha256": "old", "chunk_index": 1}, status="completed"),
+            ]}
+            with redirect_stdout(io.StringIO()) as output:
+                sync_files(client, "vs-test", {"2": (path, "new")}, existing)
+            self.assertEqual(len(files_api.created), 1)
+            self.assertEqual(files_api.deleted, ["previous-new", "old-file"])
+            self.assertIn("updated=1 skipped=0", output.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
