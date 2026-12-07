@@ -20,9 +20,9 @@ The job reads the public Zendesk Help Center API, keeps at least 30 recent artic
 
 ```bash
 docker build -t cobalt-lantern .
-docker run --rm -e API_KEY=... cobalt-lantern
+docker run --rm --env-file .env cobalt-lantern
 ```
 
-Render Cron Job: Docker image from this repo, schedule `0 2 * * *` (daily at 02:00 UTC), with `API_KEY` as a secret environment variable. Each run exits after printing `added`, `updated`, `skipped`, `files_indexed`, and `chunks_indexed`.
+The [GitHub Actions workflow](.github/workflows/sync.yml) builds this Docker image and runs it daily at 02:17 UTC, or on demand. Add the repository secret `OPENAI_API_KEY` before running it. Each run prints `added`, `updated`, `skipped`, `files_indexed`, and `chunks_indexed`; its `sync-log-*` artifact retains the run log. GitHub disables scheduled workflows in public repositories after 60 days without activity.
 
-Job logs and the cited-answer screenshot will be linked here after the first live run.
+The initial local sync indexed 31 articles as 34 files/chunks; a second run skipped all 31 unchanged articles. The YouTube question returned the matching Help Center article URL using `gpt-6-luna` and File Search.
